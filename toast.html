@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Update required</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    color-scheme: light dark;
+    /* Fleet design tokens (from Figma) — light appearance */
+    --fleet-black: #192147;       /* primary text */
+    --fleet-black-75: #515774;    /* secondary text */
+    --fleet-black-5: #f4f4f6;     /* hairline divider */
+    --fleet-green: #009a7d;
+    --fleet-red: #c14328;
+    --pill-red-bg: rgba(193, 67, 40, 0.10);
+    --hover: rgba(0, 0, 0, 0.05);
+    --radius: 20px;
+    /* Glass tint: layered over the native blur to fine-tune lightness.
+       Higher white alpha = lighter/more frosted. Use rgba(0,0,0,a) to darken.
+       rgba(255,255,255,0) = pure native glass, no tint. */
+    --glass-tint: rgba(255, 255, 255, 0.4);
+    /* Visible rim so the card separates from a light/same-tone background. */
+    --card-border: rgba(0, 0, 0, 0.16);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      /* Readable on the dark frosted material */
+      --fleet-black: #f1f1f4;
+      --fleet-black-75: #b9bcca;
+      --fleet-black-5: rgba(255, 255, 255, 0.12);
+      --fleet-green: #1aab8c;
+      --fleet-red: #ff9a7e;
+      --pill-red-bg: rgba(255, 154, 126, 0.16);
+      --hover: rgba(255, 255, 255, 0.08);
+      /* Darker frosted card in dark mode. */
+      --glass-tint: rgba(0, 0, 0, 0.68);
+      /* Light rim so the card separates from a dark/same-tone background
+         (a black drop shadow is invisible there — the border does the work). */
+      --card-border: rgba(255, 255, 255, 0.24);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    /* No background — the native glass (NSVisualEffectView) shows through. */
+    background: transparent;
+    color: var(--fleet-black);
+    -webkit-user-select: none;
+    user-select: none;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .card {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    /* Subtle tint over the native glass — see --glass-tint to lighten/darken. */
+    background: var(--glass-tint);
+    /* Adaptive rim for separation from same-tone backgrounds. The radius matches
+       the native glass clip so the border sits cleanly on the rounded edge. */
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+  }
+
+  .content {
+    flex: 1;
+    padding: 24px 24px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* Header */
+  .title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .title {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 21px;
+    color: var(--fleet-black);
+  }
+  .pill {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 18px;
+    color: var(--fleet-red);
+    background: var(--pill-red-bg);
+    padding: 5px 16px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pill[hidden] { display: none; }
+  .desc {
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 18px;
+    color: var(--fleet-black-75);
+  }
+  .desc strong { font-weight: 600; }
+
+  /* App rows */
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .row .left { display: flex; align-items: center; gap: 12px; }
+  .row .icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    object-fit: cover;
+  }
+  .row .icon.zoom {
+    background-image: linear-gradient(226deg, #3a8fea 2%, #0042bc 100%);
+    padding: 8px;
+  }
+  .row .info { display: flex; flex-direction: column; gap: 4px; }
+  .row .name {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 18px;
+    color: var(--fleet-black);
+  }
+  .row .version {
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 15px;
+    color: var(--fleet-black-75);
+  }
+  .row .status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--fleet-black-75);
+    min-width: 85px;
+    justify-content: flex-end;
+  }
+  .row .status:empty { min-width: 0; }
+
+  /* Status indicators */
+  .spinner {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--hover);
+    border-top-color: var(--fleet-green);
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Footer */
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-top: 1px solid var(--fleet-black-5);
+    min-height: 60px;
+  }
+  .brandmark { width: 24px; height: 24px; }
+  .actions { display: flex; align-items: center; gap: 16px; }
+  button {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 20px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    background: transparent;
+  }
+  button.later { color: var(--fleet-black-75); }
+  button.later:hover { background: var(--hover); }
+  button.primary { background: var(--fleet-green); color: #fff; }
+  button.primary:hover { filter: brightness(1.06); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="content">
+      <div class="header">
+        <div class="title-row">
+          <div class="title" id="title"></div>
+          <div class="pill" id="pill" hidden></div>
+        </div>
+        <div class="desc" id="desc"></div>
+      </div>
+
+      <div class="row">
+        <div class="left">
+          <img class="icon" src="assets/globalprotect.png" alt="" />
+          <div class="info"><div class="name">GlobalProtect</div><div class="version">24.2.12</div></div>
+        </div>
+        <div class="status" data-row="0"></div>
+      </div>
+
+      <div class="row">
+        <div class="left">
+          <img class="icon" src="assets/chrome.svg" alt="" />
+          <div class="info"><div class="name">Google Chrome</div><div class="version">24.2.12</div></div>
+        </div>
+        <div class="status" data-row="1"></div>
+      </div>
+
+      <div class="row">
+        <div class="left">
+          <img class="icon zoom" src="assets/zoom.svg" alt="" />
+          <div class="info"><div class="name">Zoom</div><div class="version">24.2.12</div></div>
+        </div>
+        <div class="status" data-row="2"></div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <img class="brandmark" src="assets/fleet-brandmark.svg" alt="Fleet" />
+      <div class="actions" id="actions"></div>
+    </div>
+  </div>
+
+  <script>
+    function send(action) {
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.toast) {
+        window.webkit.messageHandlers.toast.postMessage({ action: action });
+      } else {
+        console.log("action:", action);
+      }
+    }
+
+    const SPINNER = '<span class="spinner"></span><span>Updating…</span>';
+    const PENDING =
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="none">' +
+      '<circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.2"/>' +
+      '<circle cx="5" cy="8" r="1" fill="currentColor"/><circle cx="8" cy="8" r="1" fill="currentColor"/>' +
+      '<circle cx="11" cy="8" r="1" fill="currentColor"/></svg><span>Pending</span>';
+
+    const STATES = {
+      // 1 — before deadline prompt
+      prompt: {
+        title: "Save your work 💾",
+        desc: "In <strong>1 hour</strong>, these apps will close to update.",
+        pill: null,
+        status: ["", "", ""],
+        actions:
+          '<button class="later" onclick="send(\'remindLater\')">Later</button>' +
+          '<button class="primary" onclick="send(\'updateNow\')">Update now</button>',
+      },
+      // 2 — update in progress
+      progress: {
+        title: "Update in progress 🚧",
+        desc: "After the updates are done, you can continue using apps.",
+        pill: null,
+        status: [SPINNER, PENDING, PENDING],
+        actions: '<button class="later" onclick="send(\'dismiss\')">Close</button>',
+      },
+      // 3 — at deadline (countdown)
+      deadline: {
+        title: "Save your work 💾",
+        desc: "These apps will soon close to update.",
+        pill: "04:53",
+        status: ["", "", ""],
+        actions: '<button class="primary" onclick="send(\'updateNow\')">Update</button>',
+      },
+    };
+
+    let countdownTimer = null;
+
+    function fmt(total) {
+      const m = String(Math.floor(total / 60)).padStart(2, "0");
+      const s = String(total % 60).padStart(2, "0");
+      return m + ":" + s;
+    }
+
+    function render(name) {
+      const st = STATES[name];
+      if (!st) return;
+      document.getElementById("title").innerHTML = st.title;
+      document.getElementById("desc").innerHTML = st.desc;
+      document.getElementById("actions").innerHTML = st.actions;
+
+      const pill = document.getElementById("pill");
+      if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+      if (st.pill) {
+        let secs = st.pill.split(":").reduce((a, b) => a * 60 + +b, 0);
+        const update = () => { pill.textContent = "Closing apps in " + fmt(secs); };
+        update();
+        pill.hidden = false;
+        countdownTimer = setInterval(() => {
+          secs = Math.max(0, secs - 1);
+          update();
+          if (secs === 0) clearInterval(countdownTimer);
+        }, 1000);
+      } else {
+        pill.hidden = true;
+      }
+
+      st.status.forEach((html, i) => {
+        document.querySelector('.status[data-row="' + i + '"]').innerHTML = html;
+      });
+    }
+
+    // Dev: switch states with number keys.
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "1") render("prompt");
+      else if (e.key === "2") render("progress");
+      else if (e.key === "3") render("deadline");
+    });
+
+    // Initial state can be set via ?state=prompt|progress|deadline
+    const params = new URLSearchParams(location.search);
+    render(params.get("state") || "prompt");
+  </script>
+</body>
+</html>
